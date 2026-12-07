@@ -70,7 +70,22 @@ export default function App() {
   const [history, setHistory] = useState<WeatherReading[]>([]);
   const [incidentLog, setIncidentLog] = useState<WeatherReading[]>([]);
   const [selectedIncident, setSelectedIncident] = useState<WeatherReading | null>(null);
-  
+
+  const [theme, setTheme] = useState<'day' | 'night'>(() => {
+    try {
+      return localStorage.getItem('weatherguard.theme') === 'night' ? 'night' : 'day';
+    } catch {
+      return 'day';
+    }
+  });
+  const [temperatureUnit, setTemperatureUnit] = useState<'C' | 'F'>(() => {
+    try {
+      return localStorage.getItem('weatherguard.temperatureUnit') === 'F' ? 'F' : 'C';
+    } catch {
+      return 'C';
+    }
+  });
+
   const [backendStatus, setBackendStatus] = useState<'CONNECTED' | 'DISCONNECTED' | 'CONNECTING'>('CONNECTING');
   const [backendLatency, setBackendLatency] = useState<number | null>(null);
 
@@ -82,6 +97,33 @@ export default function App() {
   const activeStation = useMemo(() => {
     return STATIONS.find(s => s.id === selectedStationId) || STATIONS[0];
   }, [selectedStationId]);
+
+  const displayTemperatureValue = (value: number) => temperatureUnit === 'F' ? (value * 9) / 5 + 32 : value;
+  const formatTemperature = (value: number | null | undefined, emptyLabel = 'NULL') => {
+    if (value === null || value === undefined) return emptyLabel;
+    return `${displayTemperatureValue(value).toFixed(1)}°${temperatureUnit}`;
+  };
+  const formatTemperatureDelta = (value: number) => {
+    const delta = temperatureUnit === 'F' ? (value * 9) / 5 : value;
+    return `${delta > 0 ? '+' : ''}${delta.toFixed(1)}°${temperatureUnit}`;
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('weatherguard.theme', theme);
+    } catch {
+      // Keep the theme usable when browser storage is unavailable.
+    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'day' ? '#edf5f7' : '#071421');
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('weatherguard.temperatureUnit', temperatureUnit);
+    } catch {
+      // Unit selection still works for this session when storage is unavailable.
+    }
+  }, [temperatureUnit]);
 
   const pingBackend = async () => {
     setBackendStatus('CONNECTING');
@@ -445,7 +487,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-black">
+    <div data-theme={theme} className="wg-shell min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500 selection:text-black">
       
       {/* 1. Header Bar */}
       <header className="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-40">
@@ -484,6 +526,16 @@ export default function App() {
               <span>{isDemoActive ? `Demo Step ${demoStep}/4` : 'Start 2-Min Demo'}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setTheme(current => current === 'day' ? 'night' : 'day')}
+              aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} theme`}
+              aria-pressed={theme === 'night'}
+              className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-700/80 bg-slate-800/60 text-slate-200 text-xs font-semibold hover:bg-slate-700 flex items-center justify-center"
+            >
+              {theme === 'day' ? 'Night view' : 'Day view'}
+            </button>
+
             <div className="col-span-2 min-h-[44px] flex items-center justify-between sm:justify-start text-xs sm:space-x-2 border border-slate-800 rounded-lg px-3 py-2 bg-slate-900/90 font-mono">
               <span className={`w-2 h-2 rounded-full ${backendStatus === 'CONNECTED' ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'}`} />
               <span className="text-slate-300 text-[11px]">
@@ -504,6 +556,16 @@ export default function App() {
             >
               <span className={`w-2 h-2 rounded-full ${isMonitoring ? 'bg-emerald-400 animate-ping' : 'bg-slate-500'}`} />
               <span>{isMonitoring ? 'STOP MONITORING' : 'START MONITORING'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTemperatureUnit(unit => unit === 'C' ? 'F' : 'C')}
+              aria-label={`Switch to ${temperatureUnit === 'C' ? 'Fahrenheit' : 'Celsius'}`}
+              aria-pressed={temperatureUnit === 'F'}
+              title="Change displayed temperature units"
+              className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-700/80 bg-slate-800/60 text-slate-200 text-xs font-semibold hover:bg-slate-700 flex items-center justify-center"
+            >
+              °{temperatureUnit}
             </button>
             <p className="col-span-2 text-xs leading-relaxed text-slate-400 sm:hidden">Demo scoring runs in this browser; API status reports connectivity only.</p>
           </div>
@@ -578,9 +640,9 @@ export default function App() {
               <span className="text-[11px] font-mono text-cyan-300">109-L Sensor</span>
             </div>
             <div className="text-2xl sm:text-3xl font-mono font-bold text-slate-100 mt-2">
-              {latest?.temperature !== null && latest?.temperature !== undefined ? `${latest.temperature.toFixed(1)}°C` : 'NULL'}
+              {formatTemperature(latest?.temperature)}
             </div>
-            <div className="text-xs text-slate-400 mt-1 font-mono">WMO Range: -20°C to 58°C</div>
+            <div className="text-xs text-slate-400 mt-1 font-mono">WMO Range: {formatTemperature(-20)} to {formatTemperature(58)}</div>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 p-3 sm:p-4 rounded-xl">
@@ -661,7 +723,7 @@ export default function App() {
               </div>
 
               <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 font-mono text-xs text-slate-300">
-                <span className="text-cyan-400 font-bold">Forensic Evidence: </span>
+                <span className="text-cyan-400 font-bold">Forensic Evidence{temperatureUnit === 'F' ? ' · source values in °C' : ''}: </span>
                 {latest?.evidence}
               </div>
 
@@ -689,7 +751,7 @@ export default function App() {
                   <div>
                     <span className="text-emerald-400 font-bold uppercase">Non-Destructive Suggested Estimate: </span>
                     <span className="text-slate-200">
-                      T: {latest.imputedTemp}°C | P: {latest.imputedPressure} hPa | RH: {latest.imputedHumidity}%
+                      T: {formatTemperature(latest.imputedTemp)} | P: {latest.imputedPressure} hPa | RH: {latest.imputedHumidity}%
                     </span>
                   </div>
                   {latest.isCorrectionAccepted ? (
@@ -766,7 +828,10 @@ export default function App() {
                   {latest?.spatialConsistency.status}
                 </span>
               </h3>
-              <p className="text-xs text-slate-400 mt-1 font-mono">{latest?.spatialConsistency.explanation}</p>
+              <p className="text-xs text-slate-400 mt-1 font-mono">
+                {latest?.spatialConsistency.explanation}
+                {temperatureUnit === 'F' ? ' · diagnostic comparisons remain in °C.' : ''}
+              </p>
             </div>
           </div>
 
@@ -777,9 +842,9 @@ export default function App() {
                   <span>{peer.stationId}</span>
                   <span>{peer.distKm} km</span>
                 </div>
-                <div className="text-base font-bold text-slate-200 mt-1">{peer.temp}°C</div>
+                <div className="text-base font-bold text-slate-200 mt-1">{formatTemperature(peer.temp)}</div>
                 <div className={`text-[10px] mt-1 ${Math.abs(peer.delta) > 5 ? 'text-rose-400 font-bold' : 'text-slate-500'}`}>
-                  Δ vs Current: {peer.delta > 0 ? `+${peer.delta}` : peer.delta}°C
+                  Δ vs Current: {formatTemperatureDelta(peer.delta)}
                 </div>
               </div>
             ))}
@@ -814,7 +879,7 @@ export default function App() {
               className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-rose-400"
             >
               <div className="font-bold text-slate-200">1. Temp Spike</div>
-              <div className="text-xs leading-relaxed text-slate-300">+14.8°C jump</div>
+              <div className="text-xs leading-relaxed text-slate-300">{formatTemperatureDelta(14.8)} jump</div>
             </button>
 
             <button
@@ -861,7 +926,7 @@ export default function App() {
               onClick={() => { activeFaultRef.current = 'SPATIAL_SPIKE'; }}
               className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-rose-400"
             >
-              <div className="font-bold text-slate-200">7. Spatial 55°C</div>
+              <div className="font-bold text-slate-200">7. Spatial {formatTemperature(55)}</div>
               <div className="text-xs leading-relaxed text-slate-300">Isolated fault</div>
             </button>
 
@@ -912,9 +977,9 @@ export default function App() {
                       <td className="p-2.5 text-slate-400">{inc.timeLabel}</td>
                       <td className="p-2.5 text-cyan-400 font-bold">{inc.stationId}</td>
                       <td className="p-2.5 text-slate-200">
-                        {inc.temperature ?? 'NULL'}°C / {inc.pressure ?? 'NULL'}hPa / {inc.humidity ?? 'NULL'}%
+                        {formatTemperature(inc.temperature)} / {inc.pressure ?? 'NULL'}hPa / {inc.humidity ?? 'NULL'}%
                       </td>
-                      <td className="p-2.5 text-emerald-400">{inc.imputedTemp ?? '-'}°C</td>
+                      <td className="p-2.5 text-emerald-400">{formatTemperature(inc.imputedTemp, '-')}</td>
                       <td className="p-2.5">{inc.anomalyScore}%</td>
                       <td className="p-2.5">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -961,7 +1026,7 @@ export default function App() {
               <p className="text-slate-100 font-semibold mt-1">{selectedIncident.rootCause}</p>
             </div>
             <div className="bg-slate-950 p-3 rounded border border-slate-800">
-              <span className="text-cyan-400">Evidence: </span>
+                <span className="text-cyan-400">Evidence{temperatureUnit === 'F' ? ' · rule source values in °C' : ''}: </span>
               <p className="text-slate-300 mt-1">{selectedIncident.evidence}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -971,7 +1036,7 @@ export default function App() {
               </div>
               <div className="bg-slate-950 p-2 rounded">
                 <span className="text-slate-400">Suggested Imputation:</span>
-                <p className="text-emerald-400 font-bold text-sm">{selectedIncident.imputedTemp}°C</p>
+                <p className="text-emerald-400 font-bold text-sm">{formatTemperature(selectedIncident.imputedTemp, '-')}</p>
               </div>
             </div>
             <div className="flex justify-end pt-2">

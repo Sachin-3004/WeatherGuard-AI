@@ -1,0 +1,123 @@
+.wg-shell[data-theme="night"] {
+  min-height: 100vh;
+  color: #e7f2f8;
+  background-color: #071421;
+  background-image:
+    radial-gradient(circle at 8% -5%, rgba(14, 165, 233, 0.18), transparent 32rem),
+    radial-gradient(circle at 92% 3%, rgba(34, 197, 94, 0.09), transparent 28rem),
+    linear-gradient(160deg, #071421 0%, #10263a 48%, #071421 100%);
+  transition: background-color 320ms ease, color 320ms ease;
+}
+
+.wg-shell[data-theme="day"] {
+  min-height: 100vh;
+  color: #123040;
+  background-color: #edf5f7;
+  background-image:
+    radial-gradient(circle at 8% -4%, rgba(56, 189, 248, 0.20), transparent 31rem),
+    radial-gradient(circle at 94% 6%, rgba(45, 212, 191, 0.14), transparent 26rem),
+    linear-gradient(160deg, #f3f8f9 0%, #eaf3f5 50%, #f4f8f9 100%);
+  transition: background-color 320ms ease, color 320ms ease;
+}
+
+/* Replace the dashboard's dark utility surfaces with calm, high-contrast daylight cards. */
+.wg-shell[data-theme="day"] [class~="bg-slate-950"] { background-color: #e6f0f3 !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-950/80"] { background-color: rgba(247, 251, 252, 0.96) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-950/70"] { background-color: rgba(247, 251, 252, 0.91) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-950/60"] { background-color: rgba(247, 251, 252, 0.86) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-950/40"] { background-color: rgba(247, 251, 252, 0.72) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-900"] { background-color: #ffffff !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-900/90"] { background-color: rgba(255, 255, 255, 0.96) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-900/80"] { background-color: rgba(255, 255, 255, 0.92) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-900/70"] { background-color: rgba(255, 255, 255, 0.86) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-900/60"] { background-color: rgba(255, 255, 255, 0.80) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-800"] { background-color: #e7f0f2 !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-800/80"] { background-color: rgba(229, 239, 242, 0.92) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-800/60"] { background-color: rgba(229, 239, 242, 0.76) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-800/30"] { background-color: rgba(206, 223, 228, 0.42) !important; }
+.wg-shell[data-theme="day"] [class~="bg-slate-700"] { background-color: #d8e6ea !important; }
+
+/* Soft alert tints keep state colors legible without the dark-console look. */
+.wg-shell[data-theme="day"] [class~="bg-rose-950"],
+.wg-shell[data-theme="day"] [class~="bg-rose-950/20"],
+.wg-shell[data-theme="day"] [class~="bg-red-950"] { background-color: #fff0f2 !important; }
+.wg-shell[data-theme="day"] [class~="bg-amber-950"],
+.wg-shell[data-theme="day"] [class~="bg-amber-950/20"],
+.wg-shell[data-theme="day"] [class~="bg-amber-950/80"] { background-color: #fff7e7 !important; }
+.wg-shell[data-theme="day"] [class~="bg-emerald-950"],
+.wg-shell[data-theme="day"] [class~="bg-emerald-950/40"],
+.wg-shell[data-theme="day"] [class~="bg-emerald-950/50"] { background-color: #e9f8f0 !important; }
+.wg-shell[data-theme="day"] [class~="bg-sky-950"],
+.wg-shell[data-theme="day"] [class~="bg-sky-950/30"] { background-color: #e8f6fb !important; }
+.wg-shell[data-theme="day"] [class~="bg-indigo-950"],
+.wg-shell[data-theme="day"] [class~="bg-indigo-950/80"] { background-color: #f0efff !important; }
+.wg-shell[data-theme="day"] [class~="bg-purple-950"] { background-color: #f5efff !important; }
+
+.wg-shell[data-theme="day"] [class~="text-slate-100"] { color: #132f40 !important; }
+.wg-shell[data-theme="day"] [class~="text-slate-200"] { color: #203f50 !important; }
+.wg-shell[data-theme="day"] [class~="text-slate-300"] { color: #385665 !important; }
+.wg-shell[data-theme="day"] [class~="text-slate-400"] { color: #5b7481 !important; }
+.wg-shell[data-theme="day"] [class~="text-slate-500"] { color: #718793 !important; }
+.wg-shell[data-theme="day"] [class~="text-slate-700"] { color: #96aab3 !important; }
+.wg-shell[data-theme="day"] [class~="text-cyan-300"],
+.wg-shell[data-theme="day"] [class~="text-cyan-400"] { color: #087d98 !important; }
+.wg-shell[data-theme="day"] [class~="text-indigo-200"],
+.wg-shell[data-theme="day"] [class~="text-indigo-300"] { color: #5145ad !important; }
+.wg-shell[data-theme="day"] [class~="text-emerald-300"],
+.wg-shell[data-theme="day"] [class~="text-emerald-400"] { color: #08734f !important; }
+.wg-shell[data-theme="day"] [class~="text-amber-300"],
+.wg-shell[data-theme="day"] [class~="text-amber-400"] { color: #a15c05 !important; }
+.wg-shell[data-theme="day"] [class~="text-rose-300"],
+.wg-shell[data-theme="day"] [class~="text-rose-400"] { color: #b42346 !important; }
+.wg-shell[data-theme="day"] [class~="text-sky-300"],
+.wg-shell[data-theme="day"] [class~="text-sky-400"] { color: #086f9a !important; }
+
+.wg-shell[data-theme="day"] [class~="border-slate-900"],
+.wg-shell[data-theme="day"] [class~="border-slate-800"],
+.wg-shell[data-theme="day"] [class~="border-slate-800/80"],
+.wg-shell[data-theme="day"] [class~="border-slate-800/60"] { border-color: #d2e1e5 !important; }
+.wg-shell[data-theme="day"] [class~="border-slate-700"],
+.wg-shell[data-theme="day"] [class~="border-slate-700/80"],
+.wg-shell[data-theme="day"] [class~="border-slate-700/60"] { border-color: #c6d9df !important; }
+.wg-shell[data-theme="day"] [class~="divide-slate-800/60"] > :not([hidden]) ~ :not([hidden]) { border-color: #d8e5e8 !important; }
+
+.wg-shell[data-theme="day"] [class~="border-rose-800"],
+.wg-shell[data-theme="day"] [class~="border-rose-600/60"],
+.wg-shell[data-theme="day"] [class~="border-rose-500/40"] { border-color: #f2bcc7 !important; }
+.wg-shell[data-theme="day"] [class~="border-amber-800/80"],
+.wg-shell[data-theme="day"] [class~="border-amber-600/60"],
+.wg-shell[data-theme="day"] [class~="border-amber-500/40"] { border-color: #ecd39e !important; }
+.wg-shell[data-theme="day"] [class~="border-emerald-800"],
+.wg-shell[data-theme="day"] [class~="border-emerald-800/60"],
+.wg-shell[data-theme="day"] [class~="border-emerald-900/40"] { border-color: #b8dfca !important; }
+.wg-shell[data-theme="day"] [class~="border-sky-800"],
+.wg-shell[data-theme="day"] [class~="border-sky-500/60"] { border-color: #b6dce9 !important; }
+.wg-shell[data-theme="day"] [class~="border-indigo-800/80"] { border-color: #d1cdf2 !important; }
+
+.wg-shell main > section {
+  transition: box-shadow 260ms ease, border-color 260ms ease, transform 260ms ease;
+}
+.wg-shell[data-theme="day"] main > section {
+  box-shadow: 0 12px 34px rgba(38, 78, 96, 0.075);
+}
+.wg-shell button,
+.wg-shell select {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.wg-shell button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.wg-shell button:focus-visible,
+.wg-shell select:focus-visible {
+  outline: 3px solid rgba(14, 165, 233, 0.45);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-shell,
+  .wg-shell main > section,
+  .wg-shell button,
+  .wg-shell select {
+    transition-duration: 0.01ms !important;
+  }
+}

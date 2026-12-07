@@ -64,6 +64,16 @@ const STATIONS: Station[] = [
   { id: 'AWS-105', name: 'Rohtak Ridge Station', location: 'Rohtak, HR', elevation: '220m ASL', lat: 28.89, lon: 76.60, baseTemp: 33.6, basePressure: 1010.5, baseHumidity: 48.0 },
 ];
 
+type TrendMetricKey = 'temperature' | 'pressure' | 'humidity';
+
+const TREND_METRICS: Array<{ key: TrendMetricKey; label: string; colorClass: string }> = [
+  { key: 'temperature', label: 'Temperature', colorClass: 'text-cyan-400' },
+  { key: 'pressure', label: 'Pressure', colorClass: 'text-indigo-300' },
+  { key: 'humidity', label: 'Humidity', colorClass: 'text-emerald-400' }
+];
+
+const TREND_CHART = { width: 720, height: 205, left: 60, right: 704, top: 16, bottom: 154 };
+
 export default function App() {
   const [selectedStationId, setSelectedStationId] = useState<string>('AWS-101');
   const [isMonitoring, setIsMonitoring] = useState<boolean>(true);
@@ -85,6 +95,8 @@ export default function App() {
       return 'C';
     }
   });
+  const [trendMetric, setTrendMetric] = useState<TrendMetricKey>('temperature');
+  const [selectedTrendReadingId, setSelectedTrendReadingId] = useState<string | null>(null);
 
   const [backendStatus, setBackendStatus] = useState<'CONNECTED' | 'DISCONNECTED' | 'CONNECTING'>('CONNECTING');
   const [backendLatency, setBackendLatency] = useState<number | null>(null);
@@ -448,6 +460,96 @@ export default function App() {
 
   const latest = history[history.length - 1];
 
+  const trendMetricConfig = TREND_METRICS.find(metric => metric.key === trendMetric) || TREND_METRICS[0];
+  const formatTrendValue = (value: number | null | undefined) => {
+    if (value === null || value === undefined) return '—';
+    const unit = trendMetric === 'temperature' ? `°${temperatureUnit}` : trendMetric === 'pressure' ? ' hPa' : '%';
+    return `${value.toFixed(1)}${unit}`;
+  };
+
+  const trendChart = useMemo(() => {
+    const samples = history.slice(-25);
+    const rawPoints = samples.map(reading => {
+      const rawValue = reading[trendMetric];
+      const value = rawValue === null
+        ? null
+        : trendMetric === 'temperature' && temperatureUnit === 'F'
+          ? (rawValue * 9) / 5 + 32
+          : rawValue;
+      return { reading, value };
+    });
+    const measuredValues = rawPoints.flatMap(point => point.value === null ? [] : [point.value]);
+    const dataMin = measuredValues.length ? Math.min(...measuredValues) : 0;
+    const dataMax = measuredValues.length ? Math.max(...measuredValues) : 1;
+    const dataSpan = dataMax - dataMin;
+    const padding = dataSpan > 0 ? dataSpan * 0.14 : 1;
+    const domainMin = dataMin - padding;
+    const domainMax = dataMax + padding;
+    const points = rawPoints.map((point, index) => {
+      const x = rawPoints.length <= 1
+        ? (TREND_CHART.left + TREND_CHART.right) / 2
+        : TREND_CHART.left + (index / (rawPoints.length - 1)) * (TREND_CHART.right - TREND_CHART.left);
+      const y = point.value === null
+        ? null
+        : TREND_CHART.bottom - ((point.value - domainMin) / (domainMax - domainMin)) * (TREND_CHART.bottom - TREND_CHART.top);
+      return { ...point, x, y };
+    });
+
+    let inSegment = false;
+    const path = points.map(point => {
+      if (point.value === null || point.y === null) {
+        inSegment = false;
+        return '';
+      }
+      const command = `${inSegment ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+      inSegment = true;
+      return command;
+    }).filter(Boolean).join(' ');
+    const yFor = (value: number) => TREND_CHART.bottom - ((value - domainMin) / (domainMax - domainMin)) * (TREND_CHART.bottom - TREND_CHART.top);
+    const yTicks = [domainMax, (domainMax + domainMin) / 2, domainMin].map(value => ({ value, y: yFor(value) }));
+
+    return {
+      points,
+      path,
+      min: measuredValues.length ? dataMin : null,
+      max: measuredValues.length ? dataMax : null,
+      yTicks
+    };
+  }, [history, trendMetric, temperatureUnit]);
+
+  const selectedTrendPoint = (selectedTrendReadingId
+    ? trendChart.points.find(point => point.reading.id === selectedTrendReadingId)
+    : undefined) || trendChart.points[trendChart.points.length - 1];
+  const selectedTrendIndex = selectedTrendPoint
+    ? trendChart.points.findIndex(point => point.reading.id === selectedTrendPoint.reading.id)
+    : 0;
+
+  const exportTrendCsv = () => {
+    const rows: Array<Array<string | number>> = [
+      ['timestamp', 'station_id', 'temperature_c', 'pressure_hpa', 'humidity_percent', 'status', 'anomaly_type'],
+      ...history.slice(-25).map(reading => [
+        reading.timestamp,
+        reading.stationId,
+        reading.temperature ?? '',
+        reading.pressure ?? '',
+        reading.humidity ?? '',
+        reading.status,
+        reading.anomalyType
+      ])
+    ];
+    const csv = rows
+      .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
+    const objectUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = `weatherguard-${selectedStationId.toLowerCase()}-${new Date().toISOString().slice(0, 10)}-readings.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  };
+
   const sensorHealth = useMemo(() => {
     const window = history.slice(-20);
     const tFaults = window.filter(w => w.affectedSensors.includes('temperature')).length;
@@ -677,6 +779,154 @@ export default function App() {
             </div>
             <div className="text-xs text-slate-400 mt-1 font-mono">T: {sensorHealth.temperature.tier} | P: {sensorHealth.pressure.tier} | RH: {sensorHealth.humidity.tier}</div>
           </div>
+        </section>
+
+        {/* Live Sensor Trend Explorer */}
+        <section className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl backdrop-blur-md">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Live Sensor Trend Explorer</h3>
+                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${isMonitoring ? 'bg-emerald-950/50 border-emerald-800/60 text-emerald-300' : 'bg-amber-950/50 border-amber-800/60 text-amber-300'}`}>
+                  {isMonitoring ? 'STREAMING' : 'PAUSED'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                Explore the latest 25 observations for {activeStation.name}. This is recorded telemetry, not a forecast.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={exportTrendCsv}
+              disabled={trendChart.points.length === 0}
+              className="min-h-[44px] px-3 py-2 rounded-lg border border-cyan-700/70 bg-cyan-950/40 text-cyan-200 text-xs font-semibold hover:bg-cyan-900/50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Download readings CSV
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div role="group" aria-label="Choose a sensor trend" className="flex flex-wrap gap-2">
+              {TREND_METRICS.map(metric => (
+                <button
+                  key={metric.key}
+                  type="button"
+                  onClick={() => { setTrendMetric(metric.key); setSelectedTrendReadingId(null); }}
+                  aria-pressed={trendMetric === metric.key}
+                  className={`min-h-[40px] px-3 py-2 rounded-lg border text-xs font-semibold ${trendMetric === metric.key ? 'bg-cyan-600/20 border-cyan-500 text-cyan-200' : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800'}`}
+                >
+                  {metric.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 text-right font-mono">
+              <div>
+                <div className="text-[10px] uppercase text-slate-500">Latest</div>
+                <div className={`text-xs sm:text-sm font-bold ${trendMetricConfig.colorClass}`}>
+                  {formatTrendValue(trendChart.points[trendChart.points.length - 1]?.value)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase text-slate-500">Window min</div>
+                <div className="text-xs sm:text-sm font-semibold text-slate-200">{formatTrendValue(trendChart.min)}</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase text-slate-500">Window max</div>
+                <div className="text-xs sm:text-sm font-semibold text-slate-200">{formatTrendValue(trendChart.max)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-2 sm:p-3">
+            {trendChart.points.length > 0 ? (
+              <svg
+                viewBox={`0 0 ${TREND_CHART.width} ${TREND_CHART.height}`}
+                className={`block w-full ${trendMetricConfig.colorClass}`}
+                role="img"
+                aria-label={`${trendMetricConfig.label} trend chart with ${trendChart.points.length} readings for ${activeStation.name}`}
+              >
+                <title>{trendMetricConfig.label} · {activeStation.name}</title>
+                <desc>Use the sample slider below to inspect a reading. The export contains canonical values in Celsius, hectopascals, and percent.</desc>
+                {trendChart.yTicks.map((tick, index) => (
+                  <g key={`tick-${index}`}>
+                    <line x1={TREND_CHART.left} y1={tick.y} x2={TREND_CHART.right} y2={tick.y} stroke="currentColor" strokeWidth="1" opacity="0.25" />
+                    <text x="0" y={tick.y + 4} className="text-slate-400" style={{ fill: 'currentColor', fontSize: 11, fontFamily: 'monospace' }}>
+                      {formatTrendValue(tick.value)}
+                    </text>
+                  </g>
+                ))}
+                {selectedTrendPoint && (
+                  <line
+                    x1={selectedTrendPoint.x}
+                    y1={TREND_CHART.top}
+                    x2={selectedTrendPoint.x}
+                    y2={TREND_CHART.bottom}
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                    opacity="0.6"
+                  />
+                )}
+                {trendChart.path && <path d={trendChart.path} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+                {trendChart.points.map((point, index) => point.value === null || point.y === null ? null : (
+                  <circle
+                    key={point.reading.id}
+                    cx={point.x}
+                    cy={point.y}
+                    r={index === selectedTrendIndex ? 4.5 : 2.5}
+                    fill="currentColor"
+                    opacity={index === selectedTrendIndex ? 1 : 0.55}
+                  />
+                ))}
+              </svg>
+            ) : (
+              <div className="h-36 flex items-center justify-center text-xs text-slate-400">Waiting for the first station reading…</div>
+            )}
+
+            <div className="mt-1 flex justify-between gap-3 text-[10px] font-mono text-slate-500">
+              <span>Oldest · {trendChart.points[0]?.reading.timeLabel || '—'}</span>
+              <span>Newest · {trendChart.points[trendChart.points.length - 1]?.reading.timeLabel || '—'}</span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1fr_auto] sm:items-center gap-3">
+            <div>
+              <label htmlFor="trend-reading-range" className="sr-only">Select a reading from the recent history</label>
+              <input
+                id="trend-reading-range"
+                type="range"
+                min="0"
+                max={Math.max(trendChart.points.length - 1, 0)}
+                value={selectedTrendIndex}
+                disabled={trendChart.points.length < 2}
+                onChange={event => {
+                  const point = trendChart.points[Number(event.currentTarget.value)];
+                  setSelectedTrendReadingId(point?.reading.id ?? null);
+                }}
+                className="w-full accent-cyan-500 disabled:opacity-50"
+              />
+              <div className="flex justify-between text-[10px] text-slate-500"><span>Older</span><span>Newer</span></div>
+            </div>
+            <div className="flex items-center gap-3 sm:justify-end">
+              <div className="text-xs font-mono text-slate-300" aria-live="polite">
+                Selected: <strong className={trendMetricConfig.colorClass}>{formatTrendValue(selectedTrendPoint?.value)}</strong>
+                <span className="text-slate-500"> · {selectedTrendPoint?.reading.timeLabel || 'No reading'}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTrendReadingId(null)}
+                disabled={!selectedTrendReadingId}
+                className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-700 bg-slate-800/60 text-slate-200 text-xs font-semibold hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                Follow live
+              </button>
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">
+            {trendMetric === 'temperature' && temperatureUnit === 'F'
+              ? 'Temperature is displayed in °F; diagnostic rules and exported source readings remain in °C.'
+              : 'The CSV export includes the recent temperature, pressure, humidity, and diagnostic status in canonical units.'}
+          </p>
         </section>
 
         {/* 4. AI Diagnostic Status & Explainability Hero Card */}

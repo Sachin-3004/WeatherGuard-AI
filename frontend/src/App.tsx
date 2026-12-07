@@ -132,16 +132,16 @@ export default function App() {
         severityTier: 'LOW',
         severityScore: 8.0,
         confidence: 96.0,
-        confidenceType: 'Heuristic Evidence Calculation',
-        rootCause: 'All readings comply with physical bounds and multivariate correlation models.',
+        confidenceType: 'Client-side rule evidence',
+        rootCause: 'Telemetry readings are within the demo physical and baseline checks.',
         evidence: 'Telemetry parameters exhibit nominal diurnal covariance.',
         affectedSensors: [],
         explanation: {
           whatHappened: 'Station is operating within standard climatological limits.',
           primaryContributor: 'None',
-          howUnusual: 'Typical expected reading (p > 0.05).',
+          howUnusual: 'Within the expected demo operating envelope.',
           otherInconsistencies: 'None detected.',
-          classificationBasis: 'Isolation Forest decision function > 0; all physical rules satisfied.',
+          classificationBasis: 'Client-side physics and spatial checks passed; no backend model inference is run.',
           actionableSOP: 'Routine operations. No intervention required.',
           featureContributions: { temperature: 33.3, pressure: 33.3, humidity: 33.4 }
         },
@@ -369,16 +369,16 @@ export default function App() {
           severityTier: sevTier,
           severityScore: compositeSeverity,
           confidence: heuristicConfidence,
-          confidenceType: 'Heuristic Evidence Calculation',
+          confidenceType: 'Client-side rule evidence',
           rootCause,
           evidence,
           affectedSensors,
           explanation: {
             whatHappened: isAnomaly ? `Unusual behavior detected on ${affectedSensors.join(', ')} sensor(s).` : 'Nominal atmospheric conditions.',
             primaryContributor: affectedSensors[0] ? `${affectedSensors[0].toUpperCase()} Transducer` : 'None',
-            howUnusual: isAnomaly ? 'Statistical probability < 0.001 (Significant Outlier).' : 'Within expected 95% confidence envelope.',
+            howUnusual: isAnomaly ? 'One or more client-side physics, rate-of-change, or spatial checks were triggered.' : 'Within the expected demo operating envelope.',
             otherInconsistencies: affectedSensors.length > 1 ? `Multi-channel failure on ${affectedSensors.join(' & ')}.` : 'Cross-channel covariance normal.',
-            classificationBasis: isAnomaly ? 'Isolation Forest anomaly score > 65% + Physical/Spatial violation.' : 'Complies with all thermodynamic rules.',
+            classificationBasis: isAnomaly ? 'Client-side rule threshold plus a physical or spatial violation.' : 'Client-side thermodynamic and spatial checks passed.',
             actionableSOP: isAnomaly ? 'Flag observation with WMO QC Flag 4. Initiate automated peer imputation.' : 'Normal routine logging.',
             featureContributions: { temperature: contribT, pressure: contribP, humidity: contribRH }
           },
@@ -449,7 +449,7 @@ export default function App() {
       
       {/* 1. Header Bar */}
       <header className="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border border-slate-700/80 bg-slate-900/80 shadow-md shadow-cyan-500/10 shrink-0">
               <img
@@ -459,8 +459,8 @@ export default function App() {
               />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="whitespace-nowrap text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
                   WeatherGuard AI
                 </h1>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800">
@@ -470,33 +470,33 @@ export default function App() {
                   SIMULATED AWS DATA
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs leading-relaxed text-slate-400">
                 Intelligent Anomaly Detection & Quality Control for Automatic Weather Stations
               </p>
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:space-x-3">
             <button
               onClick={() => { setIsDemoActive(!isDemoActive); setDemoStep(1); activeFaultRef.current = null; }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center space-x-1.5 shadow-md shadow-indigo-600/30"
+              className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center justify-center space-x-1.5 shadow-md shadow-indigo-600/30"
             >
               <span>{isDemoActive ? `Demo Step ${demoStep}/4` : 'Start 2-Min Demo'}</span>
             </button>
 
-            <div className="flex items-center text-xs space-x-2 border border-slate-800 rounded-lg px-2.5 py-1 bg-slate-900/90 font-mono">
+            <div className="col-span-2 min-h-[44px] flex items-center justify-between sm:justify-start text-xs sm:space-x-2 border border-slate-800 rounded-lg px-3 py-2 bg-slate-900/90 font-mono">
               <span className={`w-2 h-2 rounded-full ${backendStatus === 'CONNECTED' ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'}`} />
               <span className="text-slate-300 text-[11px]">
-                {backendStatus === 'CONNECTED' ? `FastAPI ML (${backendLatency}ms)` : 'Client ML Fallback'}
+                {backendStatus === 'CONNECTED' ? `API health online · ${backendLatency}ms` : 'API health offline'}
               </span>
-              <button onClick={pingBackend} className="text-cyan-400 hover:text-cyan-300 underline text-[10px] ml-1">
-                Ping
+              <button onClick={pingBackend} className="min-h-[36px] px-2 text-cyan-300 hover:text-white underline text-xs ml-1 rounded focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                Check API
               </button>
             </div>
 
             <button
               onClick={() => setIsMonitoring(!isMonitoring)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center space-x-2 ${
+              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold border transition flex items-center justify-center space-x-2 ${
                 isMonitoring
                   ? 'bg-emerald-950/50 border-emerald-700/60 text-emerald-300 hover:bg-emerald-900/60'
                   : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'
@@ -505,6 +505,7 @@ export default function App() {
               <span className={`w-2 h-2 rounded-full ${isMonitoring ? 'bg-emerald-400 animate-ping' : 'bg-slate-500'}`} />
               <span>{isMonitoring ? 'STOP MONITORING' : 'START MONITORING'}</span>
             </button>
+            <p className="col-span-2 text-xs leading-relaxed text-slate-400 sm:hidden">Demo scoring runs in this browser; API status reports connectivity only.</p>
           </div>
         </div>
 
@@ -513,7 +514,7 @@ export default function App() {
             <div className="text-xs text-indigo-200">
               <strong>SIH 2-Minute Guided Pitch: </strong>
               {demoStep === 1 && 'Step 1: System in nominal baseline operation. Parameters adhere to WMO physics.'}
-              {demoStep === 2 && 'Step 2: Thermal spike injected. Isolation Forest flags multivariate anomaly instantly.'}
+              {demoStep === 2 && 'Step 2: Thermal spike injected. Client-side checks flag the anomaly.'}
               {demoStep === 3 && 'Step 3: Inspect XAI root-cause reasoning and accept non-destructive imputation.'}
               {demoStep === 4 && 'Step 4: Spatial consistency analysis proves isolated sensor fault vs regional event.'}
             </div>
@@ -531,16 +532,24 @@ export default function App() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
         {/* 2. Station Selector Bar */}
-        <section className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-3.5 shadow-xl backdrop-blur-md">
+        <section className="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl backdrop-blur-md">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-center space-x-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Station:</span>
-              <div className="flex flex-wrap gap-2">
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-start sm:space-x-3">
+              <label htmlFor="station-select" className="text-xs font-semibold text-slate-300 uppercase tracking-wider sm:pt-3">Station</label>
+              <select
+                id="station-select"
+                value={selectedStationId}
+                onChange={e => { setSelectedStationId(e.target.value); activeFaultRef.current = null; }}
+                className="sm:hidden min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              >
+                {STATIONS.map(st => <option key={st.id} value={st.id}>{st.id} · {st.name}</option>)}
+              </select>
+              <div className="hidden sm:flex flex-wrap gap-2">
                 {STATIONS.map(st => (
                   <button
                     key={st.id}
                     onClick={() => { setSelectedStationId(st.id); activeFaultRef.current = null; }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-2 border ${
+                    className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-medium transition flex items-center space-x-2 border ${
                       selectedStationId === st.id
                         ? 'bg-cyan-600/20 border-cyan-500 text-cyan-300 shadow-sm'
                         : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
@@ -553,7 +562,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center space-x-3 text-xs font-mono text-slate-400 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-slate-800">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-slate-300 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800">
               <span>ELEV: <strong className="text-slate-200">{activeStation.elevation}</strong></span>
               <span className="text-slate-700">•</span>
               <span>COORD: <strong className="text-slate-200">{activeStation.lat}°N, {activeStation.lon}°E</strong></span>
@@ -562,49 +571,49 @@ export default function App() {
         </section>
 
         {/* 3. Top Metrics Ribbon */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl">
+        <section className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="bg-slate-900/80 border border-slate-800 p-3 sm:p-4 rounded-xl">
             <div className="flex justify-between items-center text-xs text-slate-400 font-semibold uppercase">
               <span>Air Temperature</span>
-              <span className="text-[10px] font-mono text-cyan-400">109-L Sensor</span>
+              <span className="text-[11px] font-mono text-cyan-300">109-L Sensor</span>
             </div>
-            <div className="text-3xl font-mono font-bold text-slate-100 mt-2">
+            <div className="text-2xl sm:text-3xl font-mono font-bold text-slate-100 mt-2">
               {latest?.temperature !== null && latest?.temperature !== undefined ? `${latest.temperature.toFixed(1)}°C` : 'NULL'}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 font-mono">WMO Range: -20°C to 58°C</div>
+            <div className="text-xs text-slate-400 mt-1 font-mono">WMO Range: -20°C to 58°C</div>
           </div>
 
-          <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl">
+          <div className="bg-slate-900/80 border border-slate-800 p-3 sm:p-4 rounded-xl">
             <div className="flex justify-between items-center text-xs text-slate-400 font-semibold uppercase">
               <span>Atmospheric Pressure</span>
-              <span className="text-[10px] font-mono text-indigo-400">PTB110 Baro</span>
+              <span className="text-[11px] font-mono text-indigo-300">PTB110 Baro</span>
             </div>
-            <div className="text-3xl font-mono font-bold text-slate-100 mt-2">
+            <div className="text-2xl sm:text-3xl font-mono font-bold text-slate-100 mt-2">
               {latest?.pressure !== null && latest?.pressure !== undefined ? `${latest.pressure.toFixed(1)} hPa` : 'NULL'}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 font-mono">Nominal Ground Envelope</div>
+            <div className="text-xs text-slate-400 mt-1 font-mono">Nominal Ground Envelope</div>
           </div>
 
-          <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl">
+          <div className="bg-slate-900/80 border border-slate-800 p-3 sm:p-4 rounded-xl">
             <div className="flex justify-between items-center text-xs text-slate-400 font-semibold uppercase">
               <span>Relative Humidity</span>
-              <span className="text-[10px] font-mono text-emerald-400">HMP155 Capacitive</span>
+              <span className="text-[11px] font-mono text-emerald-300">HMP155 Capacitive</span>
             </div>
-            <div className="text-3xl font-mono font-bold text-slate-100 mt-2">
+            <div className="text-2xl sm:text-3xl font-mono font-bold text-slate-100 mt-2">
               {latest?.humidity !== null && latest?.humidity !== undefined ? `${latest.humidity.toFixed(1)}%` : 'NULL'}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 font-mono">Saturation Boundary: 0-100%</div>
+            <div className="text-xs text-slate-400 mt-1 font-mono">Saturation Boundary: 0-100%</div>
           </div>
 
-          <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl">
+          <div className="bg-slate-900/80 border border-slate-800 p-3 sm:p-4 rounded-xl">
             <div className="flex justify-between items-center text-xs text-slate-400 font-semibold uppercase">
               <span>Sensor Health Matrix</span>
-              <span className="text-[10px] font-mono text-emerald-400">Rule-Based</span>
+              <span className="text-[11px] font-mono text-emerald-300">Rule-Based</span>
             </div>
-            <div className="text-3xl font-mono font-bold text-emerald-400 mt-2">
+            <div className="text-2xl sm:text-3xl font-mono font-bold text-emerald-400 mt-2">
               {sensorHealth.temperature.score}%
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 font-mono">T: {sensorHealth.temperature.tier} | P: {sensorHealth.pressure.tier} | RH: {sensorHealth.humidity.tier}</div>
+            <div className="text-xs text-slate-400 mt-1 font-mono">T: {sensorHealth.temperature.tier} | P: {sensorHealth.pressure.tier} | RH: {sensorHealth.humidity.tier}</div>
           </div>
         </section>
 
@@ -618,7 +627,7 @@ export default function App() {
             ? 'bg-sky-950/30 border-sky-500/60'
             : 'bg-slate-900/60 border-emerald-900/40'
         }`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
             <div className="flex items-center space-x-3">
               <span className={`px-3 py-1 rounded-full text-xs font-bold tracking-wider font-mono uppercase flex items-center gap-2 ${
                 latest?.status === 'CRITICAL_ANOMALY'
@@ -637,17 +646,17 @@ export default function App() {
               </span>
             </div>
 
-            <div className="flex items-center space-x-4 text-xs font-mono">
-              <span className="text-slate-400">Isolation Forest Score: <strong className="text-slate-100">{latest?.anomalyScore}%</strong></span>
-              <span className="text-slate-400">Severity: <strong className={latest?.severityTier === 'CRITICAL' ? 'text-rose-400' : 'text-slate-200'}>{latest?.severityTier}</strong></span>
-              <span className="text-slate-400">Heuristic Confidence: <strong className="text-cyan-400">{latest?.confidence}%</strong></span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-xs">
+              <span className="text-slate-300">Rule score <strong className="text-slate-100">{latest?.anomalyScore}%</strong></span>
+              <span className="text-slate-300">Severity <strong className={latest?.severityTier === 'CRITICAL' ? 'text-rose-400' : 'text-slate-100'}>{latest?.severityTier}</strong></span>
+              <span className="text-slate-300">Evidence confidence <strong className="text-cyan-300">{latest?.confidence}%</strong></span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
             <div className="lg:col-span-2 space-y-3">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Probable Root Cause</span>
+                <span className="text-sm font-semibold uppercase tracking-wider text-slate-300">Probable Root Cause</span>
                 <p className="text-base font-semibold text-slate-100 mt-0.5">{latest?.rootCause}</p>
               </div>
 
@@ -698,8 +707,8 @@ export default function App() {
             </div>
 
             <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3 font-mono">
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Feature Attribution (XAI)
+              <div className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Feature Attribution (Demo Estimate)
               </div>
 
               <div className="space-y-2 text-xs">
@@ -734,8 +743,8 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="text-[10px] text-slate-500 pt-2 border-t border-slate-800">
-                Standardized deviation attribution based on climatological covariance.
+              <div className="text-xs leading-relaxed text-slate-400 pt-2 border-t border-slate-800">
+                Illustrative rule-based attribution from the client-side demo; not model inference.
               </div>
             </div>
           </div>
@@ -787,81 +796,81 @@ export default function App() {
                 </svg>
                 <span>DEMO SENSOR FAULT INJECTION (SIH EVALUATION BENCH)</span>
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-sm leading-relaxed text-slate-300 mt-1">
                 Inject deterministic hardware errors and meteorological edge cases to test AI detection and explainability in real time.
               </p>
             </div>
             <button
               onClick={() => { activeFaultRef.current = null; }}
-              className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold font-mono"
+              className="min-h-[44px] px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold font-mono"
             >
               RESET TO NORMAL
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 font-mono text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 font-mono text-xs">
             <button
               onClick={() => { activeFaultRef.current = 'SPIKE_TEMP'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-rose-400"
             >
               <div className="font-bold text-slate-200">1. Temp Spike</div>
-              <div className="text-[10px] text-slate-400">+14.8°C jump</div>
+              <div className="text-xs leading-relaxed text-slate-300">+14.8°C jump</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'PRESSURE_DROP'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-indigo-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-indigo-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-400"
             >
               <div className="font-bold text-slate-200">2. Baro Drop</div>
-              <div className="text-[10px] text-slate-400">-22 hPa shift</div>
+              <div className="text-xs leading-relaxed text-slate-300">-22 hPa shift</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'HUMIDITY_SPIKE'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-emerald-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-emerald-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-400"
             >
               <div className="font-bold text-slate-200">3. RH Spike</div>
-              <div className="text-[10px] text-slate-400">104.5% OOB</div>
+              <div className="text-xs leading-relaxed text-slate-300">104.5% OOB</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'FROZEN_TEMP'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-amber-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-amber-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-amber-400"
             >
               <div className="font-bold text-slate-200">4. Frozen ADC</div>
-              <div className="text-[10px] text-slate-400">Zero variance</div>
+              <div className="text-xs leading-relaxed text-slate-300">Zero variance</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'MISSING_DATA'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-red-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-red-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-rose-400"
             >
               <div className="font-bold text-slate-200">5. Null Frame</div>
-              <div className="text-[10px] text-slate-400">Dropped packet</div>
+              <div className="text-xs leading-relaxed text-slate-300">Dropped packet</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'PHYSICS_CONFLICT'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-purple-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-purple-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               <div className="font-bold text-slate-200">6. Magnus Viol</div>
-              <div className="text-[10px] text-slate-400">Td &gt; Tdry</div>
+              <div className="text-xs leading-relaxed text-slate-300">Td &gt; Tdry</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'SPATIAL_SPIKE'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-rose-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-rose-400"
             >
               <div className="font-bold text-slate-200">7. Spatial 55°C</div>
-              <div className="text-[10px] text-slate-400">Isolated fault</div>
+              <div className="text-xs leading-relaxed text-slate-300">Isolated fault</div>
             </button>
 
             <button
               onClick={() => { activeFaultRef.current = 'REGIONAL_SQUALL'; }}
-              className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-sky-950 border border-slate-700 text-left transition"
+              className="min-h-[60px] p-3 rounded-lg bg-slate-800/80 hover:bg-sky-950 border border-slate-700 text-left transition focus:outline-none focus:ring-2 focus:ring-sky-400"
             >
               <div className="font-bold text-sky-400">8. Squall Line</div>
-              <div className="text-[10px] text-slate-400">Real storm</div>
+              <div className="text-xs leading-relaxed text-slate-300">Real storm</div>
             </button>
           </div>
         </section>
@@ -869,14 +878,15 @@ export default function App() {
         {/* 7. Incident Audit Log Table */}
         <section className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
           <div className="flex justify-between items-center mb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
               Historical Incident Audit Registry
             </h3>
             <span className="text-xs text-slate-500 font-mono">Logged Incidents: {incidentLog.length}</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
+          <p className="mb-2 text-xs text-slate-400 sm:hidden">Swipe horizontally to view all audit columns.</p>
+          <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <table className="w-full min-w-[980px] text-left text-xs font-mono">
               <thead className="bg-slate-950 text-slate-400 uppercase text-[10px]">
                 <tr>
                   <th className="p-2.5">Time</th>
@@ -919,7 +929,7 @@ export default function App() {
                       <td className="p-2.5 text-right">
                         <button
                           onClick={() => setSelectedIncident(inc)}
-                          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]"
+                          className="min-h-[40px] px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs"
                         >
                           Audit
                         </button>
@@ -940,7 +950,7 @@ export default function App() {
           <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4 font-mono text-xs">
             <div className="flex justify-between items-center border-b border-slate-800 pb-2">
               <span className="text-sm font-bold text-slate-100">Forensic Audit Log #{selectedIncident.id}</span>
-              <button onClick={() => setSelectedIncident(null)} className="text-slate-400 hover:text-white">✕</button>
+              <button onClick={() => setSelectedIncident(null)} aria-label="Close audit dialog" className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-400">✕</button>
             </div>
             <div>
               <span className="text-slate-400">Timestamp: </span>
@@ -956,7 +966,7 @@ export default function App() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-950 p-2 rounded">
-                <span className="text-slate-400">Isolation Forest Score:</span>
+                <span className="text-slate-300">Client-side rule score:</span>
                 <p className="text-rose-400 font-bold text-sm">{selectedIncident.anomalyScore}%</p>
               </div>
               <div className="bg-slate-950 p-2 rounded">
@@ -977,7 +987,7 @@ export default function App() {
       )}
 
       {/* Footer */}
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 py-6 border-t border-slate-900 text-center text-xs text-slate-500 font-mono">
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 py-6 border-t border-slate-900 text-center text-xs leading-relaxed text-slate-400 font-mono">
         WeatherGuard AI — Smart India Hackathon Prototype (SIH26073) | Automatic Weather Station Anomaly Detection
       </footer>
     </div>
